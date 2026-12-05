@@ -253,18 +253,33 @@ function parseSapporo119Html(html) {
   };
 }
 
+// 通常リクエストでキャッシュを使う期間
+const SCRAPE_TTL_MS = 120_000;
+// refresh=true でも、上流取得からこの時間内なら札幌市消防局サイトに取りに行かない
+const MIN_FORCE_REFRESH_INTERVAL_MS = 30_000;
+
 async function fetchSapporo119(forceRefresh) {
   const now = Date.now();
-  if (!forceRefresh && scrapeMemCache.data && now - scrapeMemCache.ts < 120_000) {
-    return scrapeMemCache.data;
+  // 上流から取得してからの経過時間（fetched_at は秒）
+  const ageMs = (data) => now - data.fetched_at * 1000;
+
+  if (scrapeMemCache.data) {
+    if (!forceRefresh && now - scrapeMemCache.ts < SCRAPE_TTL_MS) {
+      return scrapeMemCache.data;
+    }
+    if (forceRefresh && ageMs(scrapeMemCache.data) < MIN_FORCE_REFRESH_INTERVAL_MS) {
+      return scrapeMemCache.data;
+    }
   }
 
+  // Edge Cache は同じロケーションの全 isolate で共有されるので、
+  // 別の isolate が直近に取得していればそれを使う
   const cache = caches.default;
   const cacheReq = new Request("https://cache.internal/sapporo-119/v1");
-  if (!forceRefresh) {
-    const cached = await cache.match(cacheReq);
-    if (cached) {
-      const data = await cached.json();
+  const cached = await cache.match(cacheReq);
+  if (cached) {
+    const data = await cached.json();
+    if (!forceRefresh || ageMs(data) < MIN_FORCE_REFRESH_INTERVAL_MS) {
       scrapeMemCache = { ts: now, data };
       return data;
     }
