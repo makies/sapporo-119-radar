@@ -490,6 +490,17 @@ function buildBriefing(updatedAt, homeLabel, radiusKm, active, today, ambulance)
   };
 }
 
+// 国土地理院 AddressSearch を呼ぶ。上流エラーやタイムアウトは例外にする
+// （「住所が見つからない」と「検索できなかった」を区別するため）
+async function searchGsiAddress(query) {
+  const resp = await fetch(`${GSI_SEARCH_URL}?q=${encodeURIComponent(query)}`, {
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!resp.ok) throw new Error(`GSI AddressSearch HTTP ${resp.status}`);
+  const results = await resp.json();
+  return Array.isArray(results) ? results : [];
+}
+
 function jsonResponse(obj, status = 200) {
   return new Response(JSON.stringify(obj), {
     status,
@@ -513,18 +524,31 @@ export default {
       const q = (url.searchParams.get("q") || "").trim();
       if (!q) return jsonResponse({ query: q, results: [] });
       const searchQ = q.includes("北海道") || q.includes("札幌") ? q : `北海道札幌市${q}`;
-      let resp = await fetch(`${GSI_SEARCH_URL}?q=${encodeURIComponent(searchQ)}`);
-      let results = resp.ok ? await resp.json() : [];
-      if ((!Array.isArray(results) || results.length === 0) && searchQ !== q) {
-        resp = await fetch(`${GSI_SEARCH_URL}?q=${encodeURIComponent(q)}`);
-        results = resp.ok ? await resp.json() : [];
+      try {
+        let results = await searchGsiAddress(searchQ);
+        if (results.length === 0 && searchQ !== q) {
+          results = await searchGsiAddress(q);
+        }
+        const out = results
+          .map((r) => {
+            const coords = r?.geometry?.coordinates;
+            if (!Array.isArray(coords) || coords.length < 2) return null;
+            const lat = Number(coords[1]);
+            const lng = Number(coords[0]);
+            if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+            return { title: r?.properties?.title || q, lat, lng };
+          })
+          .filter(Boolean)
+          .slice(0, 5);
+        return jsonResponse({ query: q, results: out });
+      } catch (err) {
+        // 詳細はクライアントに返さず Workers Logs にだけ出す
+        console.error("geocode failed", { query: q, error: String(err) });
+        return jsonResponse(
+          { query: q, results: [], error: "住所検索サービスに接続できませんでした" },
+          502
+        );
       }
-      const out = (Array.isArray(results) ? results : []).slice(0, 5).map((r) => ({
-        title: r?.properties?.title || q,
-        lat: Number(r.geometry.coordinates[1]),
-        lng: Number(r.geometry.coordinates[0]),
-      }));
-      return jsonResponse({ query: q, results: out });
     }
 
     if (path === "/api/dispatches") {
