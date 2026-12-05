@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>サイレンレーダー札幌 — iPhone シミュレーター</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      background: radial-gradient(circle at 30% 20%, #172554 0%, #0b1120 55%, #050814 100%);
+      color: #f1f5f9;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", sans-serif;
+      overflow: hidden;
+    }
+    .stage {
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 14px;
+    }
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid #26334d;
+      border-radius: 999px;
+      padding: 6px 14px;
+      backdrop-filter: blur(8px);
+      font-size: 0.8rem;
+    }
+    .toolbar .title {
+      font-weight: 700;
+      color: #e2e8f0;
+      margin-right: 4px;
+    }
+    .tbtn {
+      background: #1e293b;
+      color: #cbd5e1;
+      border: 1px solid #334155;
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.15s;
+    }
+    .tbtn:hover, .tbtn.active {
+      background: #38bdf8;
+      color: #082f49;
+      border-color: #38bdf8;
+    }
+
+    /* Realistic iPhone Bezel */
+    .phone-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+      min-height: 0;
+    }
+    .iphone {
+      position: relative;
+      width: 396px;
+      height: min(832px, calc(100vh - 82px));
+      border-radius: 50px;
+      padding: 12px;
+      background: linear-gradient(145deg, #334155, #0f172a 45%, #1e293b);
+      box-shadow:
+        0 30px 70px rgba(0, 0, 0, 0.7),
+        0 0 0 1px rgba(255, 255, 255, 0.12) inset;
+      transition: width 0.25s, height 0.25s;
+    }
+    .iphone.compact {
+      width: 368px;
+      height: min(720px, calc(100vh - 82px));
+      border-radius: 42px;
+    }
+    .screen {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 40px;
+      overflow: hidden;
+      background: #0b1120;
+      display: flex;
+      flex-direction: column;
+    }
+    .iphone.compact .screen {
+      border-radius: 32px;
+    }
+    .ios-statusbar {
+      height: 44px;
+      background: #0d1526;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: #f8fafc;
+      flex-shrink: 0;
+      position: relative;
+      user-select: none;
+    }
+    .dynamic-island {
+      position: absolute;
+      left: 50%;
+      top: 9px;
+      transform: translateX(-50%);
+      width: 104px;
+      height: 26px;
+      background: #000;
+      border-radius: 999px;
+      box-shadow: 0 0 0 1px rgba(255,255,255,0.06);
+    }
+    .status-icons {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.72rem;
+    }
+    .app-frame {
+      flex: 1;
+      width: 100%;
+      border: none;
+      background: #0b1120;
+    }
+    .home-indicator {
+      height: 18px;
+      background: #111827;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .home-indicator::after {
+      content: "";
+      width: 124px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(248, 250, 252, 0.35);
+    }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <div class="toolbar">
+      <span class="title">📱 スマホシミュレーター</span>
+      <button id="sizePro" class="tbtn active">iPhone 16 Pro</button>
+      <button id="sizeCompact" class="tbtn">コンパクト</button>
+      <button id="reloadFrame" class="tbtn">↻ 再読込</button>
+      <a href="/" class="tbtn">💻 PC表示へ戻る</a>
+    </div>
+
+    <div class="phone-wrap">
+      <div id="iphoneFrame" class="iphone">
+        <div class="screen">
+          <div class="ios-statusbar">
+            <span id="clock">--:--</span>
+            <div class="dynamic-island"></div>
+            <span class="status-icons">5G 🔋100%</span>
+          </div>
+          <iframe id="appFrame" class="app-frame" src="/?mobile=1" allow="geolocation"></iframe>
+          <div class="home-indicator"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function updateClock() {
+      const now = new Date();
+      const h = String(now.getHours()).padStart(2, "0");
+      const m = String(now.getMinutes()).padStart(2, "0");
+      document.getElementById("clock").textContent = `${h}:${m}`;
+    }
+    updateClock();
+    setInterval(updateClock, 15000);
+
+    const frame = document.getElementById("iphoneFrame");
+    const sizePro = document.getElementById("sizePro");
+    const sizeCompact = document.getElementById("sizeCompact");
+
+    sizePro.addEventListener("click", () => {
+      frame.classList.remove("compact");
+      sizePro.classList.add("active");
+      sizeCompact.classList.remove("active");
+    });
+    sizeCompact.addEventListener("click", () => {
+      frame.classList.add("compact");
+      sizeCompact.classList.add("active");
+      sizePro.classList.remove("active");
+    });
+    document.getElementById("reloadFrame").addEventListener("click", () => {
+      document.getElementById("appFrame").contentWindow.location.reload();
+    });
+  </script>
+</body>
+</html>

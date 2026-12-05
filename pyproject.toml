@@ -1,0 +1,11 @@
+[project]
+name = "sapporo-119-map"
+version = "0.1.0"
+description = "札幌圏消防出動情報 リアルタイムマップ＆AI状況ブリーフィング"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.32.0",
+    "httpx>=0.27.0",
+    "beautifulsoup4>=4.12.0",
+]
