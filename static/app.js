@@ -337,14 +337,18 @@ async function loadData(forceRefresh = false) {
   btn.disabled = true;
   btn.textContent = "取得中...";
   try {
-    const params = new URLSearchParams({
-      lat: String(state.home.lat),
-      lng: String(state.home.lng),
-      radius_km: String(state.home.radiusKm),
-      home_label: state.home.label,
-      refresh: forceRefresh ? "true" : "false",
+    // 自宅の座標や名前は URL に載せない（Workers のアクセスログに残るため）
+    const resp = await fetch("/api/dispatches", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        lat: state.home.lat,
+        lng: state.home.lng,
+        radius_km: state.home.radiusKm,
+        home_label: state.home.label,
+        refresh: forceRefresh,
+      }),
     });
-    const resp = await fetch(`/api/dispatches?${params.toString()}`);
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
     const data = await resp.json();
     renderDashboard(data);
@@ -445,7 +449,11 @@ document.getElementById("addressForm").addEventListener("submit", async (e) => {
   const q = document.getElementById("addressInput").value.trim();
   if (!q) return;
   try {
-    const resp = await fetch(`/api/geocode?q=${encodeURIComponent(q)}`);
+    const resp = await fetch("/api/geocode", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ q }),
+    });
     if (!resp.ok) {
       alert("住所検索サービスに接続できませんでした。少し時間をおいて再度お試しください。");
       return;

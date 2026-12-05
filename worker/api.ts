@@ -1,4 +1,4 @@
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import { buildBriefing } from "./briefing";
 import { attachDistance, geocodeIncidents, searchGsiAddress } from "./geo";
 import { fetchSapporo119 } from "./sapporo119";
@@ -16,8 +16,21 @@ api.use("*", async (c, next) => {
 
 api.get("/health", (c) => c.json({ status: "ok", runtime: "cloudflare-workers" }));
 
-api.get("/geocode", async (c) => {
-  const q = (c.req.query("q") || "").trim();
+// 住所や自宅の座標は URL に載せると Workers Logs の呼び出しログに残るため、
+// フロントは POST の JSON ボディで送る。GET は古いクライアント向けに残している。
+
+type Params = Record<string, unknown>;
+
+/** JSON ボディを読む。オブジェクトでなければ null */
+async function readJsonBody(c: Context<{ Bindings: Env }>): Promise<Params | null> {
+  const body: unknown = await c.req.json().catch(() => null);
+  return body !== null && typeof body === "object" && !Array.isArray(body) ? (body as Params) : null;
+}
+
+const invalidBody = (c: Context<{ Bindings: Env }>) => c.json({ error: "JSON オブジェクトを送ってください" }, 400);
+
+async function geocode(c: Context<{ Bindings: Env }>, params: Params) {
+  const q = String(params.q ?? "").trim();
   if (!q) return c.json({ query: q, results: [] });
   const searchQ = q.includes("北海道") || q.includes("札幌") ? q : `北海道札幌市${q}`;
   try {
@@ -38,20 +51,20 @@ api.get("/geocode", async (c) => {
       .slice(0, 5);
     return c.json({ query: q, results: out });
   } catch (err) {
-    // 詳細はクライアントに返さず Workers Logs にだけ出す
-    console.error("geocode failed", { query: q, error: String(err) });
+    // 詳細はクライアントに返さず Workers Logs にだけ出す（住所はログに出さない）
+    console.error("geocode failed", { error: String(err) });
     return c.json({ query: q, results: [], error: "住所検索サービスに接続できませんでした" }, 502);
   }
-});
+}
 
-api.get("/dispatches", async (c) => {
+async function dispatches(c: Context<{ Bindings: Env }>, params: Params) {
   try {
-    const lat = Number(c.req.query("lat") || DEFAULT_LAT);
-    const lng = Number(c.req.query("lng") || DEFAULT_LNG);
-    const radiusParam = Number(c.req.query("radius_km") ?? 3.0);
+    const lat = Number(params.lat || DEFAULT_LAT);
+    const lng = Number(params.lng || DEFAULT_LNG);
+    const radiusParam = Number(params.radius_km ?? 3.0);
     const radiusKm = Number.isFinite(radiusParam) ? radiusParam : 3.0;
-    const homeLabel = c.req.query("home_label") || "設定地点";
-    const refresh = c.req.query("refresh") === "true";
+    const homeLabel = String(params.home_label || "設定地点");
+    const refresh = params.refresh === true || params.refresh === "true";
 
     const raw = await fetchSapporo119(refresh);
     const allItems = [...raw.active, ...raw.today, ...raw.yesterday];
@@ -83,4 +96,16 @@ api.get("/dispatches", async (c) => {
   } catch (err) {
     return c.json({ error: String(err) }, 502);
   }
+}
+
+api.get("/geocode", (c) => geocode(c, c.req.query()));
+api.post("/geocode", async (c) => {
+  const body = await readJsonBody(c);
+  return body ? geocode(c, body) : invalidBody(c);
+});
+
+api.get("/dispatches", (c) => dispatches(c, c.req.query()));
+api.post("/dispatches", async (c) => {
+  const body = await readJsonBody(c);
+  return body ? dispatches(c, body) : invalidBody(c);
 });
