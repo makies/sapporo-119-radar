@@ -19,22 +19,21 @@
 - `worker/index.js`: Cloudflare Workers バックエンド（スクレイパー・ジオコーダ・Edge Cache・API）
 - `wrangler.jsonc`: Cloudflare Workers + Static Assets 設定
 - `static/`: フロントエンド（HTML / CSS / JS / Leaflet / PWA manifest）
-- `backend/`: ローカル開発用 FastAPI プロトタイプ
 
 ## ローカル実行・デプロイ
 
-### Cloudflare Workers へデプロイ
+### ローカルで実行
 ```bash
 npm install
+npm run dev   # http://localhost:8787
+```
+
+### Cloudflare Workers へデプロイ
+`main` ブランチへの push で GitHub Actions から自動デプロイされます。手動で行う場合:
+```bash
 # .env に CLOUDFLARE_API_TOKEN=... を設定
 set -a && source .env && set +a
 npx wrangler deploy
-```
-
-### ローカル FastAPI で実行
-```bash
-uv sync
-uv run uvicorn backend.main:app --host 0.0.0.0 --port 8119 --reload
 ```
 
 ## データ出典・免責
