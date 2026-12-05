@@ -430,16 +430,22 @@ function buildBriefing(updatedAt, homeLabel, radiusKm, active, today, ambulance)
   const nearbyActive = active.filter((x) => x.in_radius);
   const nearbyToday = today.filter((x) => x.in_radius);
   const sapporoAmb = ambulance.find((a) => a.jurisdiction.includes("札幌"));
+  // radiusKm <= 0 は「全域」（全件が範囲内）
+  const allArea = !(radiusKm > 0);
+  const areaText = allArea ? "札幌圏全域" : `設定エリア（半径${radiusKm}km以内）`;
 
   let level = "safe";
-  let headline = `現在、${homeLabel}周辺（半径${radiusKm}km以内）で出動中の災害はありません`;
+  let headline = allArea
+    ? "現在、札幌圏全域で出動中の災害はありません"
+    : `現在、${homeLabel}周辺（半径${radiusKm}km以内）で出動中の災害はありません`;
   if (nearbyActive.some((x) => x.category === "fire")) {
     level = "danger";
-    headline = `【注意】設定エリア（半径${radiusKm}km以内）で火災出動が発生中`;
+    headline = `【注意】${areaText}で火災出動が発生中`;
   } else if (nearbyActive.length > 0) {
     level = "warning";
-    headline = `設定エリア（半径${radiusKm}km以内）で現在 ${nearbyActive.length} 件の災害出動中`;
+    headline = `${areaText}で現在 ${nearbyActive.length} 件の災害出動中`;
   } else if (active.length > 0) {
+    // 全域では全件が範囲内なので、ここに来るのは半径指定のときだけ
     level = "caution";
     headline = `周辺（半径${radiusKm}km以内）の現在出動はなし（札幌圏全体では ${active.length} 件出動中）`;
   }
@@ -461,9 +467,10 @@ function buildBriefing(updatedAt, homeLabel, radiusKm, active, today, ambulance)
     const recent = nearbyToday[0];
     const dist = recent.distance_km != null ? `${recent.direction} ${recent.distance_km.toFixed(1)}km` : "";
     lines.push(
-      `本日の周辺履歴は ${nearbyToday.length} 件。直近は ${recent.time} の「${recent.type}」（${recent.address}・${dist}）でした。`
+      `本日の${allArea ? "札幌圏の出動履歴" : "周辺履歴"}は ${nearbyToday.length} 件。直近は ${recent.time} の「${recent.type}」（${recent.address}・${dist}）でした。`
     );
   } else if (today.length > 0) {
+    // 全域では nearbyToday === today なので、ここに来るのは半径指定のときだけ
     const nearest = [...today]
       .filter((x) => x.distance_km != null)
       .sort((a, b) => a.distance_km - b.distance_km)[0];
@@ -555,7 +562,8 @@ export default {
       try {
         const lat = Number(url.searchParams.get("lat") || DEFAULT_LAT);
         const lng = Number(url.searchParams.get("lng") || DEFAULT_LNG);
-        const radiusKm = Number(url.searchParams.get("radius_km") ?? 3.0);
+        const radiusParam = Number(url.searchParams.get("radius_km") ?? 3.0);
+        const radiusKm = Number.isFinite(radiusParam) ? radiusParam : 3.0;
         const homeLabel = url.searchParams.get("home_label") || "設定地点";
         const refresh = url.searchParams.get("refresh") === "true";
 
@@ -573,7 +581,7 @@ export default {
         const briefing = buildBriefing(
           raw.updated_at,
           homeLabel,
-          radiusKm > 0 ? radiusKm : 50,
+          radiusKm,
           active,
           today,
           raw.ambulance
