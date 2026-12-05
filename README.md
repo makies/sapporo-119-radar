@@ -17,7 +17,8 @@
 
 ## 構成
 - `worker/`: Cloudflare Workers バックエンド（TypeScript）
-  - `index.ts`: ルーティング・API
+  - `index.ts`: エントリポイント（[Hono](https://hono.dev/)。`/api` と静的アセットの振り分け）
+  - `api.ts`: `/api/*` のルート
   - `sapporo119.ts`: 消防出動情報ページの取得・パース・キャッシュ
   - `geo.ts`: ジオコーディング（国土地理院）・距離/方角計算
   - `briefing.ts`: 状況ブリーフィング文の生成

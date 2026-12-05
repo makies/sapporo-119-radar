@@ -7,8 +7,8 @@ const env = {
   ASSETS: { fetch: async (req: Request) => new Response(`asset:${new URL(req.url).pathname}`) },
 } as unknown as Env;
 
-async function get(path: string): Promise<Response> {
-  return worker.fetch(new Request(`https://radar.example${path}`) as Request<unknown, IncomingRequestCfProperties>, env);
+async function get(path: string, init?: RequestInit): Promise<Response> {
+  return worker.fetch(new Request(`https://radar.example${path}`, init), env);
 }
 async function getJson<T = any>(path: string): Promise<{ status: number; body: T }> {
   const res = await get(path);
@@ -165,6 +165,22 @@ describe("GET /api/geocode", () => {
     expect(status).toBe(502);
     expect(body).toEqual({ query: "札幌市中央区", results: [], error: "住所検索サービスに接続できませんでした" });
     expect(errorLog).toHaveBeenCalledWith("geocode failed", expect.objectContaining({ query: "札幌市中央区" }));
+  });
+});
+
+describe("API 共通", () => {
+  it("API のレスポンスは Cache-Control: no-store", async () => {
+    setupMocks();
+    for (const path of ["/api/health", "/api/dispatches", "/api/geocode?q="]) {
+      expect((await get(path)).headers.get("Cache-Control")).toBe("no-store");
+    }
+  });
+
+  it("GET 以外のメソッドは API として扱わない", async () => {
+    const { calls } = setupMocks();
+    const res = await get("/api/dispatches", { method: "POST" });
+    expect(await res.text()).toBe("asset:/api/dispatches");
+    expect(calls.upstream).toBe(0);
   });
 });
 
