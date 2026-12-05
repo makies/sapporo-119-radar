@@ -16,9 +16,15 @@
 - **ライト／ダークモード切替・PWA対応・デモシミュレーション機能**
 
 ## 構成
-- `worker/index.ts`: Cloudflare Workers バックエンド（TypeScript。スクレイパー・ジオコーダ・Edge Cache・API）
+- `worker/`: Cloudflare Workers バックエンド（TypeScript）
+  - `index.ts`: ルーティング・API
+  - `sapporo119.ts`: 消防出動情報ページの取得・パース・キャッシュ
+  - `geo.ts`: ジオコーディング（国土地理院）・距離/方角計算
+  - `briefing.ts`: 状況ブリーフィング文の生成
+  - `types.ts`: 型定義
 - `wrangler.jsonc`: Cloudflare Workers + Static Assets 設定
 - `static/`: フロントエンド（HTML / CSS / JS / Leaflet / PWA manifest）
+- `test/`: Worker のテスト（Vitest + `@cloudflare/vitest-plugin` で Workers ランタイム上で実行。外部への fetch はモック）
 
 ## ローカル実行・デプロイ
 
@@ -28,6 +34,7 @@ npm install
 npm run cf-typegen   # wrangler.jsonc から型定義 worker-configuration.d.ts を生成
 npm run dev          # http://localhost:8787
 npm run typecheck    # 型チェック（CI でも実行）
+npm test             # テスト（CI でも実行）
 ```
 
 `wrangler.jsonc` のバインディングを変えたら `npm run cf-typegen` を再実行してください。
