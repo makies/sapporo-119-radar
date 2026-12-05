@@ -446,6 +446,10 @@ document.getElementById("addressForm").addEventListener("submit", async (e) => {
   if (!q) return;
   try {
     const resp = await fetch(`/api/geocode?q=${encodeURIComponent(q)}`);
+    if (!resp.ok) {
+      alert("住所検索サービスに接続できませんでした。少し時間をおいて再度お試しください。");
+      return;
+    }
     const data = await resp.json();
     if (data.results && data.results.length > 0) {
       const top = data.results[0];
