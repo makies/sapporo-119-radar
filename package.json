@@ -2,14 +2,18 @@
   "name": "sapporo-119-radar",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "wrangler dev --ip 0.0.0.0 --port 8787",
     "deploy": "wrangler deploy",
     "cf-typegen": "wrangler types",
-    "typecheck": "wrangler types && tsc --noEmit"
+    "typecheck": "wrangler types && tsc --noEmit",
+    "test": "vitest run"
   },
   "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.10.3",
     "typescript": "^5.9.3",
+    "vitest": "^4.1.12",
     "wrangler": "^4.0.0"
   }
 }
