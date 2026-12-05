@@ -27,6 +27,9 @@ jobs:
     needs: check
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://sapporo-119-radar.makies.workers.dev
     permissions:
       contents: read
       deployments: write
