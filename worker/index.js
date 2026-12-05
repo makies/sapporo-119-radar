@@ -542,7 +542,12 @@ export default {
           .slice(0, 5);
         return jsonResponse({ query: q, results: out });
       } catch (err) {
-        return jsonResponse({ query: q, results: [], error: String(err) }, 502);
+        // 詳細はクライアントに返さず Workers Logs にだけ出す
+        console.error("geocode failed", { query: q, error: String(err) });
+        return jsonResponse(
+          { query: q, results: [], error: "住所検索サービスに接続できませんでした" },
+          502
+        );
       }
     }
 
