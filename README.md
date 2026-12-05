@@ -16,7 +16,7 @@
 - **ライト／ダークモード切替・PWA対応・デモシミュレーション機能**
 
 ## 構成
-- `worker/index.js`: Cloudflare Workers バックエンド（スクレイパー・ジオコーダ・Edge Cache・API）
+- `worker/index.ts`: Cloudflare Workers バックエンド（TypeScript。スクレイパー・ジオコーダ・Edge Cache・API）
 - `wrangler.jsonc`: Cloudflare Workers + Static Assets 設定
 - `static/`: フロントエンド（HTML / CSS / JS / Leaflet / PWA manifest）
 
@@ -25,8 +25,12 @@
 ### ローカルで実行
 ```bash
 npm install
-npm run dev   # http://localhost:8787
+npm run cf-typegen   # wrangler.jsonc から型定義 worker-configuration.d.ts を生成
+npm run dev          # http://localhost:8787
+npm run typecheck    # 型チェック（CI でも実行）
 ```
+
+`wrangler.jsonc` のバインディングを変えたら `npm run cf-typegen` を再実行してください。
 
 ### Cloudflare Workers へデプロイ
 `main` ブランチへの push で GitHub Actions から自動デプロイされます。手動で行う場合:

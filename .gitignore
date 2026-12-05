@@ -1,3 +1,5 @@
 .env
 node_modules/
 .DS_Store
+# `npm run cf-typegen` で生成
+worker-configuration.d.ts
