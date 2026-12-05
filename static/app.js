@@ -550,7 +550,7 @@ setInterval(() => {
   state.countdown -= 1;
   if (state.countdown <= 0) {
     state.countdown = 120;
-    loadData(true);
+    loadData(false);
   }
   document.getElementById("countdownText").textContent = `自動更新まで ${state.countdown}s`;
 }, 1000);
