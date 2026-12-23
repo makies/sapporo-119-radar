@@ -17,6 +17,6 @@
     "wrangler": "^4.0.0"
   },
   "dependencies": {
-    "hono": "^4.13.23"
+    "hono": "^4.13.26"
   }
 }
